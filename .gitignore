@@ -1,0 +1,10 @@
+terraform-provider-orbi
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+dist/
+*.env
+
+# Go build cache artifacts
+go.sum.tmp
