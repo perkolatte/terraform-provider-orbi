@@ -20,27 +20,52 @@ type Device struct {
 }
 
 // GetDevices returns the clients attached across the mesh.
+//
+// The SOAP response nests the list as
+// Envelope>Body>GetAttachDevice2Response>NewAttachDevice>Device, with namespace
+// prefixes that encoding/xml matches by local name.
 func (c *Client) GetDevices(ctx context.Context) ([]Device, error) {
 	body, err := c.call(ctx, svcDeviceInfo, "GetAttachDevice2", "")
 	if err != nil {
 		return nil, err
 	}
-	frag, err := unwrap(body, "GetAttachDevice2Response")
-	if err != nil {
+	var env struct {
+		Devices []Device `xml:"Body>GetAttachDevice2Response>NewAttachDevice>Device"`
+	}
+	if err := xml.Unmarshal(body, &env); err != nil {
 		return nil, err
 	}
-	type wrap struct {
-		Devices []Device `xml:"Device"`
+	for i := range env.Devices {
+		env.Devices[i].MAC = strings.ToUpper(strings.TrimSpace(env.Devices[i].MAC))
+		env.Devices[i].ConnAPMAC = strings.TrimSpace(env.Devices[i].ConnAPMAC)
+		env.Devices[i].NodeMACHint = nodeMAC(env.Devices[i].ConnAPMAC)
 	}
-	var w wrap
-	if err := xml.Unmarshal(wrapRoot(frag, "GetAttachDevice2Response"), &w); err != nil {
-		return nil, err
+	return env.Devices, nil
+}
+
+// nodeMAC resolves the parent-node MAC from a ConnAPMAC value. Over the HTTPS
+// endpoint the firmware returns a clean "AA:BB:CC:DD:EE:FF", which we return
+// uppercased; the scrambled 4-group form seen elsewhere falls back to the
+// best-effort decoder.
+func nodeMAC(raw string) string {
+	if isPlainMAC(raw) {
+		return strings.ToUpper(raw)
 	}
-	for i := range w.Devices {
-		w.Devices[i].MAC = strings.ToUpper(w.Devices[i].MAC)
-		w.Devices[i].NodeMACHint = ParseConnAPMAC(w.Devices[i].ConnAPMAC)
+	return ParseConnAPMAC(raw)
+}
+
+// isPlainMAC reports whether s is a normal six-group colon MAC address.
+func isPlainMAC(s string) bool {
+	parts := strings.Split(s, ":")
+	if len(parts) != 6 {
+		return false
 	}
-	return w.Devices, nil
+	for _, p := range parts {
+		if len(p) != 2 {
+			return false
+		}
+	}
+	return true
 }
 
 // ParseConnAPMAC best-effort decodes the scrambled parent-node MAC seen on

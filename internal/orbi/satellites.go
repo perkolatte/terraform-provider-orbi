@@ -21,31 +21,24 @@ type Satellite struct {
 }
 
 // GetSatellites returns the mesh satellites joined to this router.
+//
+// The SOAP response nests the list as
+// Envelope>Body>GetAllSatellitesResponse>CurrentSatellites>satellite, with
+// namespace prefixes (soap-env:, m:) that encoding/xml matches by local name.
 func (c *Client) GetSatellites(ctx context.Context) ([]Satellite, error) {
 	body, err := c.call(ctx, svcDeviceInfo, "GetAllSatellites", "")
 	if err != nil {
 		return nil, err
 	}
-	// The satellite list is returned as a repeated block; parse leniently.
-	type wrap struct {
-		Sats []Satellite `xml:"satellite"`
+	var env struct {
+		Sats []Satellite `xml:"Body>GetAllSatellitesResponse>CurrentSatellites>satellite"`
 	}
-	frag, err := unwrap(body, "GetAllSatellitesResponse")
-	if err != nil {
+	if err := xml.Unmarshal(body, &env); err != nil {
 		return nil, err
 	}
-	var w wrap
-	if err := xml.Unmarshal(wrapRoot(frag, "GetAllSatellitesResponse"), &w); err != nil {
-		return nil, err
+	for i := range env.Sats {
+		env.Sats[i].MAC = strings.ToUpper(strings.TrimSpace(env.Sats[i].MAC))
+		env.Sats[i].ParentMAC = strings.ToUpper(strings.TrimSpace(env.Sats[i].ParentMAC))
 	}
-	for i := range w.Sats {
-		w.Sats[i].MAC = strings.ToUpper(w.Sats[i].MAC)
-		w.Sats[i].ParentMAC = strings.ToUpper(w.Sats[i].ParentMAC)
-	}
-	return w.Sats, nil
-}
-
-// wrapRoot ensures the fragment has a single root element for xml.Unmarshal.
-func wrapRoot(frag []byte, root string) []byte {
-	return []byte("<" + root + ">" + string(frag) + "</" + root + ">")
+	return env.Sats, nil
 }

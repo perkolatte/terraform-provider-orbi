@@ -8,3 +8,6 @@ dist/
 
 # Go build cache artifacts
 go.sum.tmp
+
+# Local Claude Code permission grants (personal, keychain-backed)
+.claude/settings.local.json
