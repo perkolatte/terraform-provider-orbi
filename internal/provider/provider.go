@@ -89,6 +89,7 @@ func (p *OrbiProvider) DataSources(_ context.Context) []func() datasource.DataSo
 	return []func() datasource.DataSource{
 		NewSatellitesDataSource,
 		NewDevicesDataSource,
+		NewWirelessDataSource,
 	}
 }
 

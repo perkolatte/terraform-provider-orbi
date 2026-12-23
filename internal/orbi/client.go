@@ -64,6 +64,7 @@ func New(host, username, password string) *Client {
 const (
 	svcDeviceInfo   = "urn:NETGEAR-ROUTER:service:DeviceInfo:1"
 	svcDeviceConfig = "urn:NETGEAR-ROUTER:service:DeviceConfig:1"
+	svcWLANConfig   = "urn:NETGEAR-ROUTER:service:WLANConfiguration:1"
 )
 
 // bases returns the base URLs to try, in order. Once a login succeeds we cache

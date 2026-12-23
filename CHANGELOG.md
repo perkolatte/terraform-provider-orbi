@@ -7,6 +7,7 @@ across Orbi firmware versions.
 ## Unreleased
 
 ### Added
+- `orbi_wireless` data source — per-band radio config (2.4 GHz / 5 GHz).
 - `orbi_access_control` resource — the router-wide device access-control switch.
 - `orbi_device_access` resource — allow/block a client by MAC, with
   `terraform import` by MAC. Destroying it restores the device to `allow`.

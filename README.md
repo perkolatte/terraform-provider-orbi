@@ -32,6 +32,12 @@ Every mesh node, with `name`, `model`, `serial`, `ip`, `mac`, `firmware`,
 Every attached client, with `ip`, `name`, `mac`, `type`, `link_rate`, `signal`,
 `ssid`, `access` (`Allow`/`Block`), and `node_mac_hint`.
 
+### `orbi_wireless`
+
+Per-band radio config (2.4 GHz and 5 GHz): `band`, `enabled`, `ssid_broadcast`,
+`status`, `ssid`, `region`, `channel`, `wireless_mode`, `encryption`, and `mac`.
+The WPA passphrase is intentionally not exposed.
+
 > **Firmware quirk:** some firmware/transports return each client's parent-node
 > MAC scrambled (e.g. `656C2280:74735FCC:...`). Over the HTTPS endpoint on
 > RBR850 V7.2.8.8 it comes back as a clean MAC; when it doesn't, `node_mac_hint`
@@ -128,13 +134,29 @@ ORBI_HOST=10.0.0.1 ORBI_PASSWORD=... go test ./internal/orbi -run TestLiveSOAP -
 
 ## Roadmap
 
-- [x] `orbi_satellites`, `orbi_devices` data sources
+- [x] `orbi_satellites`, `orbi_devices`, `orbi_wireless` data sources
 - [x] `orbi_access_control` resource (router-wide on/off)
 - [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
-- [ ] `orbi_dhcp_reservation` resource (web-admin flow, not SOAP; with `terraform import`)
-- [ ] `orbi_wireless` resource — **drops Wi-Fi on apply**, documented loudly
+- [ ] `orbi_dhcp_reservation` resource (web-admin flow, not SOAP — auth cracked, see below)
+- [ ] `orbi_wireless` *resource* (writes) — **drops Wi-Fi on apply**, documented loudly
 - [x] Generated docs (tfplugindocs) + release scaffolding (GoReleaser, workflow)
 - [ ] Registry publish (needs a GPG key + a `vX.Y.Z` tag — see [RELEASING.md](RELEASING.md))
+
+## DHCP reservations (web-admin, not SOAP)
+
+Reservations aren't in the SOAP API, so a future `orbi_dhcp_reservation`
+resource must drive the web admin UI. The admin auth is a two-step handshake
+(reverse-engineered and verified live):
+
+1. `GET /LAN_lan.htm` with no credentials → `401` plus `Set-Cookie: XSRF_TOKEN=…`.
+2. Re-request with **HTTP Basic auth _and_ that `XSRF_TOKEN` cookie echoed back**
+   → `200`, the real LAN page. (Basic auth alone, or with the SOAP session
+   cookie, is rejected — the token binding is required.)
+
+The page's reservation form posts to `lan.cgi?id=<per-request-token>` (a CSRF id
+embedded in the page, distinct from the cookie). Because that form re-submits
+the **entire** LAN config, the resource will snapshot all existing reservations
+first and restore on failure.
 
 ## Scope & limits
 

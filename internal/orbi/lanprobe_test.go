@@ -85,7 +85,58 @@ func TestLiveLANProbe(t *testing.T) {
 			}
 			t.Logf("%-5s %-14s %-7s -> HTTP %d  title=%q  markers=%v  len=%d",
 				sc.scheme, pg, v.name, resp.StatusCode, title, markers.MatchString(body), len(data))
+			if resp.StatusCode == 401 && v.name == "basic" && sc.port == "80" {
+				t.Logf("   401 body: %s", strings.TrimSpace(body))
+				for k, vv := range resp.Header {
+					t.Logf("   hdr %s: %v", k, vv)
+				}
+			}
 		}
 	}
 	_ = pages
+
+	// --- Two-step: fetch the XSRF_TOKEN cookie, then retry with Basic auth +
+	// that cookie echoed back (NETGEAR binds admin auth to the token). ---
+	for _, sc := range schemes {
+		base := sc.scheme + "://" + host + ":" + sc.port + "/LAN_lan.htm"
+
+		// Step 1: no auth, capture Set-Cookie.
+		req1, _ := http.NewRequest(http.MethodGet, base, nil)
+		resp1, err := hc.Do(req1)
+		if err != nil {
+			t.Logf("two-step %-5s step1 ERR: %v", sc.scheme, err)
+			continue
+		}
+		cookie := resp1.Header.Get("Set-Cookie")
+		resp1.Body.Close()
+		if i := strings.Index(cookie, ";"); i >= 0 {
+			cookie = cookie[:i] // keep just NAME=VALUE
+		}
+
+		// Step 2: Basic auth + the token cookie.
+		req2, _ := http.NewRequest(http.MethodGet, base, nil)
+		req2.SetBasicAuth(user, pass)
+		if cookie != "" {
+			req2.Header.Set("Cookie", cookie)
+		}
+		resp2, err := hc.Do(req2)
+		if err != nil {
+			t.Logf("two-step %-5s step2 ERR: %v", sc.scheme, err)
+			continue
+		}
+		data, _ := io.ReadAll(io.LimitReader(resp2.Body, 80000))
+		resp2.Body.Close()
+		body := string(data)
+		t.Logf("two-step %-5s token=%q -> HTTP %d markers=%v len=%d",
+			sc.scheme, cookie, resp2.StatusCode, markers.MatchString(body), len(data))
+		if resp2.StatusCode == 200 && markers.MatchString(body) {
+			// Show the reservation-related field names we'll need.
+			for _, re := range []string{
+				`name="[^"]*"`, `id="[^"]*rsv[^"]*"`, `(?i)action="[^"]*"`,
+			} {
+				m := regexp.MustCompile(re).FindAllString(body, 8)
+				t.Logf("   %s -> %v", re, m)
+			}
+		}
+	}
 }
