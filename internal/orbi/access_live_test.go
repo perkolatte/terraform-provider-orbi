@@ -1,6 +1,7 @@
 package orbi
 
 import (
+	"context"
 	"os"
 	"testing"
 )
@@ -49,7 +50,9 @@ func TestLiveAccess(t *testing.T) {
 		restore = AccessAllow
 	}
 	t.Cleanup(func() {
-		if err := c.SetDeviceAccess(ctx, mac, restore); err != nil {
+		// Use a fresh context: t.Context() is already canceled by the time
+		// cleanup functions run, which would fail the restore.
+		if err := c.SetDeviceAccess(context.Background(), mac, restore); err != nil {
 			t.Errorf("RESTORE FAILED for %s -> %s: %v (check the router!)", mac, restore, err)
 		} else {
 			t.Logf("restored %s to %s", mac, restore)
