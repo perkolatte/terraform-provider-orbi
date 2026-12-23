@@ -11,3 +11,8 @@ go.sum.tmp
 
 # Local Claude Code permission grants (personal, keychain-backed)
 .claude/settings.local.json
+
+# Local terraform dev-override smoke artifacts (scripts/tf-smoke.sh)
+.dev-bin/
+.dev.tfrc
+.dev-smoke/
