@@ -33,3 +33,19 @@ output "wired_satellites" {
 output "device_count" {
   value = length(data.orbi_devices.all.devices)
 }
+
+# --- Access-control resources ---
+
+# Router-wide switch; per-device blocks are inert while this is disabled.
+resource "orbi_access_control" "this" {
+  enabled = true
+}
+
+# Block one client by MAC. Blocking disconnects a connected device.
+# Import an existing one: terraform import orbi_device_access.guest_tv AA:BB:CC:DD:EE:FF
+resource "orbi_device_access" "guest_tv" {
+  mac    = "AA:BB:CC:DD:EE:FF"
+  access = "block" # or "allow"
+
+  depends_on = [orbi_access_control.this]
+}

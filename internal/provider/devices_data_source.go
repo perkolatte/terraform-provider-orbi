@@ -29,6 +29,7 @@ type deviceModel struct {
 	LinkRate    types.String `tfsdk:"link_rate"`
 	Signal      types.String `tfsdk:"signal"`
 	SSID        types.String `tfsdk:"ssid"`
+	Access      types.String `tfsdk:"access"`
 	NodeMACHint types.String `tfsdk:"node_mac_hint"`
 }
 
@@ -55,6 +56,7 @@ func (d *devicesDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 						"link_rate": schema.StringAttribute{Computed: true},
 						"signal":    schema.StringAttribute{Computed: true},
 						"ssid":      schema.StringAttribute{Computed: true},
+						"access":    schema.StringAttribute{Computed: true, MarkdownDescription: "`Allow` or `Block` (access control)."},
 						"node_mac_hint": schema.StringAttribute{
 							Computed:            true,
 							MarkdownDescription: "Best-effort decoded parent-node MAC prefix. The raw field is scrambled on RBR850 V7.2.8.8.",
@@ -94,6 +96,7 @@ func (d *devicesDataSource) Read(ctx context.Context, _ datasource.ReadRequest, 
 			LinkRate:    types.StringValue(dev.LinkRate),
 			Signal:      types.StringValue(dev.Signal),
 			SSID:        types.StringValue(dev.SSID),
+			Access:      types.StringValue(dev.AllowOrBlock),
 			NodeMACHint: types.StringValue(dev.NodeMACHint),
 		})
 	}

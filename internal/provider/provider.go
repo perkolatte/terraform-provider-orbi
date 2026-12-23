@@ -42,7 +42,7 @@ func (p *OrbiProvider) Metadata(_ context.Context, _ provider.MetadataRequest, r
 func (p *OrbiProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Interact with a NETGEAR Orbi (RBR/RBS) mesh via its undocumented SOAP endpoint. " +
-			"Read-only data sources today; write resources (reservations, access control) planned.",
+			"Data sources for satellites and devices, plus access-control resources; DHCP reservations planned.",
 		Attributes: map[string]schema.Attribute{
 			"host": schema.StringAttribute{
 				Optional:            true,
@@ -93,8 +93,11 @@ func (p *OrbiProvider) DataSources(_ context.Context) []func() datasource.DataSo
 }
 
 func (p *OrbiProvider) Resources(_ context.Context) []func() resource.Resource {
-	// Write resources (orbi_dhcp_reservation, orbi_access_control) land next.
-	return nil
+	// orbi_dhcp_reservation is the next write resource (web-admin flow, not SOAP).
+	return []func() resource.Resource{
+		NewAccessControlResource,
+		NewDeviceAccessResource,
+	}
 }
 
 func firstNonEmpty(vals ...string) string {

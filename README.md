@@ -7,9 +7,10 @@ undocumented SOAP endpoint the Orbi mobile app uses. It started as a way to
 manage a home RBR850 mesh as code instead of clicking through the web admin and
 the phone app.
 
-> **Status: early / read-only.** Two data sources work today. Write resources
-> (DHCP reservations, access control) are next. Expect breakage across Orbi
-> firmware versions — this is reverse-engineered, not a supported interface.
+> **Status: early.** Two data sources and two access-control resources work
+> today (verified against a live RBR850 mesh). DHCP reservations are next.
+> Expect breakage across Orbi firmware versions — this is reverse-engineered,
+> not a supported interface.
 
 ## Why
 
@@ -29,12 +30,42 @@ Every mesh node, with `name`, `model`, `serial`, `ip`, `mac`, `firmware`,
 ### `orbi_devices`
 
 Every attached client, with `ip`, `name`, `mac`, `type`, `link_rate`, `signal`,
-`ssid`, and `node_mac_hint`.
+`ssid`, `access` (`Allow`/`Block`), and `node_mac_hint`.
 
-> **Firmware quirk:** on RBR850 **V7.2.8.8**, the attached-device payload returns
-> each client's parent-node MAC scrambled (e.g. `656C2280:74735FCC:...`).
-> `node_mac_hint` is a best-effort decode (last two hex digits of each of the
-> first three groups → node MAC prefix). See `ParseConnAPMAC` and its test.
+> **Firmware quirk:** some firmware/transports return each client's parent-node
+> MAC scrambled (e.g. `656C2280:74735FCC:...`). Over the HTTPS endpoint on
+> RBR850 V7.2.8.8 it comes back as a clean MAC; when it doesn't, `node_mac_hint`
+> is a best-effort decode. See `ParseConnAPMAC` and its test.
+
+## Resources
+
+### `orbi_access_control`
+
+The router-wide access-control switch (a singleton). Per-device blocks only
+take effect while this is enabled.
+
+```hcl
+resource "orbi_access_control" "this" {
+  enabled = true
+}
+```
+
+### `orbi_device_access`
+
+Allow or block one client by MAC. Changing `mac` replaces the resource;
+`access` updates in place. Destroying it restores the device to `allow`.
+
+```hcl
+resource "orbi_device_access" "guest_tv" {
+  mac    = "AA:BB:CC:DD:EE:FF"
+  access = "block" # or "allow"
+
+  depends_on = [orbi_access_control.this]
+}
+```
+
+> **Blocking disconnects the device.** `import` by MAC:
+> `terraform import orbi_device_access.guest_tv AA:BB:CC:DD:EE:FF`.
 
 ## Usage
 
@@ -67,9 +98,9 @@ make testacc # acceptance tests against a real Orbi (set ORBI_* env vars)
 ## Roadmap
 
 - [x] `orbi_satellites`, `orbi_devices` data sources
-- [ ] `orbi_dhcp_reservation` resource (with `terraform import`)
-- [ ] `orbi_access_control` resource (on/off + new-device policy)
-- [ ] `orbi_device_access` resource (allow/block a MAC)
+- [x] `orbi_access_control` resource (router-wide on/off)
+- [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
+- [ ] `orbi_dhcp_reservation` resource (web-admin flow, not SOAP; with `terraform import`)
 - [ ] `orbi_wireless` resource — **drops Wi-Fi on apply**, documented loudly
 - [ ] Registry publish + generated docs (tfplugindocs)
 

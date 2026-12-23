@@ -8,15 +8,16 @@ import (
 
 // Device is one attached client as reported by GetAttachDevice2.
 type Device struct {
-	IP          string `xml:"IP"`
-	Name        string `xml:"Name"`
-	MAC         string `xml:"MAC"`
-	Type        string `xml:"ConnectionType"` // "wired", "2.4GHz", "5GHz", ...
-	LinkRate    string `xml:"Linkspeed"`
-	Signal      string `xml:"SignalStrength"`
-	SSID        string `xml:"SSID"`
-	ConnAPMAC   string `xml:"ConnAPMAC"` // parent node MAC (scrambled on V7.2.8.8)
-	NodeMACHint string `xml:"-"`         // best-effort decode, filled by GetDevices
+	IP           string `xml:"IP"`
+	Name         string `xml:"Name"`
+	MAC          string `xml:"MAC"`
+	Type         string `xml:"ConnectionType"` // "wired", "2.4GHz", "5GHz", ...
+	LinkRate     string `xml:"Linkspeed"`
+	Signal       string `xml:"SignalStrength"`
+	SSID         string `xml:"SSID"`
+	AllowOrBlock string `xml:"AllowOrBlock"` // "Allow" or "Block" (access control)
+	ConnAPMAC    string `xml:"ConnAPMAC"`    // parent node MAC (scrambled on some firmware)
+	NodeMACHint  string `xml:"-"`            // best-effort decode, filled by GetDevices
 }
 
 // GetDevices returns the clients attached across the mesh.
@@ -37,6 +38,7 @@ func (c *Client) GetDevices(ctx context.Context) ([]Device, error) {
 	}
 	for i := range env.Devices {
 		env.Devices[i].MAC = strings.ToUpper(strings.TrimSpace(env.Devices[i].MAC))
+		env.Devices[i].AllowOrBlock = strings.TrimSpace(env.Devices[i].AllowOrBlock)
 		env.Devices[i].ConnAPMAC = strings.TrimSpace(env.Devices[i].ConnAPMAC)
 		env.Devices[i].NodeMACHint = nodeMAC(env.Devices[i].ConnAPMAC)
 	}
