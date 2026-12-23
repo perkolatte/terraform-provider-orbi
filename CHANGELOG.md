@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project are documented here. This provider is
+pre-1.0 and reverse-engineered; expect breaking changes across releases and
+across Orbi firmware versions.
+
+## Unreleased
+
+### Added
+- `orbi_access_control` resource — the router-wide device access-control switch.
+- `orbi_device_access` resource — allow/block a client by MAC, with
+  `terraform import` by MAC. Destroying it restores the device to `allow`.
+- `access` attribute on the `orbi_devices` data source.
+- Generated registry documentation (`docs/`) and examples.
+- Release scaffolding: GoReleaser config, release workflow, registry manifest.
+
+### Changed
+- SOAP client verified against a live RBR850 mesh: HTTPS on :443 with a
+  self-signed cert, `SOAPLogin` cookie handshake, `multipart/form-data`
+  Content-Type, and namespaced response parsing. (Earlier code was modeled on
+  pynetgear and had never talked to a router.)
+
+### Notes
+- DHCP reservations are **not** in the Orbi SOAP API; a future
+  `orbi_dhcp_reservation` resource will drive the web admin UI instead.

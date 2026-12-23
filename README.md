@@ -93,6 +93,37 @@ Configuration resolves from the provider block, then env vars
 make build   # compile the plugin
 make test    # unit tests (no router needed)
 make testacc # acceptance tests against a real Orbi (set ORBI_* env vars)
+make docs    # regenerate docs/ from the schema + examples (tfplugindocs)
+```
+
+### Try it locally (no registry)
+
+Build and install the binary, then point Terraform at it with a dev override so
+`terraform plan` uses your local build instead of the registry:
+
+```sh
+make install   # installs terraform-provider-orbi into $GOBIN (e.g. ~/go/bin)
+```
+
+Add to `~/.terraformrc`:
+
+```hcl
+provider_installation {
+  dev_overrides {
+    "perkolatte/orbi" = "/Users/you/go/bin" # dir containing the binary
+  }
+  direct {}
+}
+```
+
+Then, with `ORBI_PASSWORD` exported, run `terraform plan` in a config that uses
+the provider. (With a dev override, skip `terraform init`.)
+
+There are also live smoke tests, skipped unless `ORBI_HOST` is set:
+
+```sh
+ORBI_HOST=10.0.0.1 ORBI_PASSWORD=... go test ./internal/orbi -run TestLiveSOAP -v
+# or: scripts/live-test.sh TestLiveSOAP   (reads the password from the macOS keychain)
 ```
 
 ## Roadmap
@@ -102,7 +133,8 @@ make testacc # acceptance tests against a real Orbi (set ORBI_* env vars)
 - [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
 - [ ] `orbi_dhcp_reservation` resource (web-admin flow, not SOAP; with `terraform import`)
 - [ ] `orbi_wireless` resource — **drops Wi-Fi on apply**, documented loudly
-- [ ] Registry publish + generated docs (tfplugindocs)
+- [x] Generated docs (tfplugindocs) + release scaffolding (GoReleaser, workflow)
+- [ ] Registry publish (needs a GPG key + a `vX.Y.Z` tag — see [RELEASING.md](RELEASING.md))
 
 ## Scope & limits
 

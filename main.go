@@ -10,6 +10,10 @@ import (
 	"github.com/perkolatte/terraform-provider-orbi/internal/provider"
 )
 
+// Generate the registry docs from the provider schema + examples/.
+// Pinned via @version so it needs no entry in go.mod.
+//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs@v0.20.1 generate --provider-name orbi
+
 // version is set at build time via -ldflags.
 var version = "dev"
 

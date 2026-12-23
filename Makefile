@@ -16,4 +16,8 @@ install: build
 fmt:
 	gofmt -w .
 
-.PHONY: default build test testacc install fmt
+# Regenerate registry docs from the provider schema + examples/.
+docs:
+	go generate ./...
+
+.PHONY: default build test testacc install fmt docs
