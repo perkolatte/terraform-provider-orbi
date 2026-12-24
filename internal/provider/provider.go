@@ -90,6 +90,7 @@ func (p *OrbiProvider) DataSources(_ context.Context) []func() datasource.DataSo
 		NewSatellitesDataSource,
 		NewDevicesDataSource,
 		NewWirelessDataSource,
+		NewDHCPReservationsDataSource,
 	}
 }
 

@@ -56,6 +56,14 @@ func TestLiveLANDump(t *testing.T) {
 
 	t.Logf("page %d bytes; token cookie %q", len(data), cookie)
 
+	// Optionally dump the full masked page for offline inspection.
+	if out := os.Getenv("ORBI_LAN_DUMP"); out != "" {
+		if err := os.WriteFile(out, []byte(body), 0o600); err != nil {
+			t.Fatalf("dump: %v", err)
+		}
+		t.Logf("wrote masked page to %s", out)
+	}
+
 	// Print only lines that look reservation-related.
 	kw := regexp.MustCompile(`(?i)rsv|reserv|dhcp|lan.cgi|buttonHit|buttonValue|frmLan|dev_|dhcp_|\bAdd\b|maxRsv|ipMac`)
 	for _, line := range strings.Split(body, "\n") {

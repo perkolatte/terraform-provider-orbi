@@ -38,6 +38,11 @@ Per-band radio config (2.4 GHz and 5 GHz): `band`, `enabled`, `ssid_broadcast`,
 `status`, `ssid`, `region`, `channel`, `wireless_mode`, `encryption`, and `mac`.
 The WPA passphrase is intentionally not exposed.
 
+### `orbi_dhcp_reservations`
+
+All DHCP address reservations, each with `index`, `ip`, `name`, and `mac`. Read
+from the web admin UI (see below), not SOAP.
+
 > **Firmware quirk:** some firmware/transports return each client's parent-node
 > MAC scrambled (e.g. `656C2280:74735FCC:...`). Over the HTTPS endpoint on
 > RBR850 V7.2.8.8 it comes back as a clean MAC; when it doesn't, `node_mac_hint`
@@ -137,26 +142,35 @@ ORBI_HOST=10.0.0.1 ORBI_PASSWORD=... go test ./internal/orbi -run TestLiveSOAP -
 - [x] `orbi_satellites`, `orbi_devices`, `orbi_wireless` data sources
 - [x] `orbi_access_control` resource (router-wide on/off)
 - [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
-- [ ] `orbi_dhcp_reservation` resource (web-admin flow, not SOAP — auth cracked, see below)
+- [x] `orbi_dhcp_reservations` data source (web-admin flow, not SOAP — read path)
+- [ ] `orbi_dhcp_reservation` resource (add/edit/delete — web-admin flow, see below)
 - [ ] `orbi_wireless` *resource* (writes) — **drops Wi-Fi on apply**, documented loudly
 - [x] Generated docs (tfplugindocs) + release scaffolding (GoReleaser, workflow)
 - [ ] Registry publish (needs a GPG key + a `vX.Y.Z` tag — see [RELEASING.md](RELEASING.md))
 
 ## DHCP reservations (web-admin, not SOAP)
 
-Reservations aren't in the SOAP API, so a future `orbi_dhcp_reservation`
-resource must drive the web admin UI. The admin auth is a two-step handshake
-(reverse-engineered and verified live):
+Reservations aren't in the SOAP API, so they're read and written through the web
+admin UI. The admin auth is a two-step handshake (reverse-engineered, verified
+live):
 
 1. `GET /LAN_lan.htm` with no credentials → `401` plus `Set-Cookie: XSRF_TOKEN=…`.
 2. Re-request with **HTTP Basic auth _and_ that `XSRF_TOKEN` cookie echoed back**
    → `200`, the real LAN page. (Basic auth alone, or with the SOAP session
    cookie, is rejected — the token binding is required.)
 
-The page's reservation form posts to `lan.cgi?id=<per-request-token>` (a CSRF id
-embedded in the page, distinct from the cookie). Because that form re-submits
-the **entire** LAN config, the resource will snapshot all existing reservations
-first and restore on failure.
+**Reading** (done — `orbi_dhcp_reservations` data source): the reservations are
+rows in `<table id="address_reser_table">`, each cell a `<span class="ttext">`
+holding IP / device name / MAC, with a zero-based `ruleSelect` radio index.
+
+**Writing** (not yet built — the `orbi_dhcp_reservation` resource): the page's
+form (`name="frmLan"`) posts to `lan.cgi?id=<per-request-token>` — a CSRF id
+embedded in the page, distinct from the cookie. Three submit buttons (`Add`,
+`Edit`, `Delete`) set hidden `buttonHit` / `buttonValue` fields; `Delete` also
+sends the selected row's zero-based index in the `select` field (`Add`/`Edit`
+open a sub-form for IP/name/MAC). Because that form re-submits the **entire**
+LAN config, the resource will snapshot all existing reservations first and
+restore on failure.
 
 ## Scope & limits
 

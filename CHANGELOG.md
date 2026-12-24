@@ -8,6 +8,8 @@ across Orbi firmware versions.
 
 ### Added
 - `orbi_wireless` data source — per-band radio config (2.4 GHz / 5 GHz).
+- `orbi_dhcp_reservations` data source — all DHCP address reservations, read
+  from the web admin UI (two-step XSRF auth), since the SOAP API omits them.
 - `orbi_access_control` resource — the router-wide device access-control switch.
 - `orbi_device_access` resource — allow/block a client by MAC, with
   `terraform import` by MAC. Destroying it restores the device to `allow`.
