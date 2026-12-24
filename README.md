@@ -144,7 +144,7 @@ ORBI_HOST=10.0.0.1 ORBI_PASSWORD=... go test ./internal/orbi -run TestLiveSOAP -
 - [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
 - [x] `orbi_dhcp_reservations` data source (web-admin flow, not SOAP — read path)
 - [x] `orbi_dhcp_reservation` resource (add/update/delete + `terraform import`, web-admin flow)
-- [ ] `orbi_wireless` *resource* (writes) — **drops Wi-Fi on apply**, documented loudly
+- [~] `orbi_wireless_channel` *resource* — scaffolded, not yet registered (see below)
 - [x] Generated docs (tfplugindocs) + release scaffolding (GoReleaser, workflow)
 - [ ] Registry publish (needs a GPG key + a `vX.Y.Z` tag — see [RELEASING.md](RELEASING.md))
 
@@ -180,6 +180,21 @@ holding IP / device name / MAC, with a zero-based `ruleSelect` radio index.
 Either write restarts the DHCP service for a few seconds, but **Wi-Fi is
 unaffected**. The add/delete round-trip is exercised live by
 `TestLiveReservationWrite`, which is snapshot-guarded against collateral change.
+
+## Wireless writes (what SOAP can and can't do)
+
+The SOAP API is almost entirely read-only for the main radios. There is **no**
+SOAP action to set the main SSID, the Wi-Fi password/security, or a radio's
+on/off state — those are readable but not writable over SOAP (changing them
+would need a web-admin flow, as with DHCP reservations). The one main-radio
+setting SOAP *can* write is the **channel** (`SetChannel` / `Set5GChannel` /
+`Set5G1Channel` on `WLANConfiguration:1`).
+
+An `orbi_wireless_channel` resource is scaffolded
+([`wireless_channel_resource.go`](internal/provider/wireless_channel_resource.go))
+but intentionally **not registered**: changing a channel briefly interrupts
+Wi-Fi on that band, so the write action must first be confirmed in a maintenance
+window. Registering it is a one-line change once verified.
 
 ## Scope & limits
 
