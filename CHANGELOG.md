@@ -10,6 +10,10 @@ across Orbi firmware versions.
 - `orbi_wireless` data source — per-band radio config (2.4 GHz / 5 GHz).
 - `orbi_dhcp_reservations` data source — all DHCP address reservations, read
   from the web admin UI (two-step XSRF auth), since the SOAP API omits them.
+- `orbi_dhcp_reservation` resource — add/update/delete a static DHCP lease,
+  with `terraform import` by MAC. Adds via a dedicated `reserv.cgi` endpoint
+  (no collateral LAN change); deletes preserve the LAN IP and DHCP pool. Wi-Fi
+  is unaffected. Verified end-to-end through Terraform against an RBR850.
 - `orbi_access_control` resource — the router-wide device access-control switch.
 - `orbi_device_access` resource — allow/block a client by MAC, with
   `terraform import` by MAC. Destroying it restores the device to `allow`.

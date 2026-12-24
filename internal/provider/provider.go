@@ -95,10 +95,10 @@ func (p *OrbiProvider) DataSources(_ context.Context) []func() datasource.DataSo
 }
 
 func (p *OrbiProvider) Resources(_ context.Context) []func() resource.Resource {
-	// orbi_dhcp_reservation is the next write resource (web-admin flow, not SOAP).
 	return []func() resource.Resource{
 		NewAccessControlResource,
 		NewDeviceAccessResource,
+		NewDHCPReservationResource,
 	}
 }
 

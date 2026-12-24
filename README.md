@@ -143,7 +143,7 @@ ORBI_HOST=10.0.0.1 ORBI_PASSWORD=... go test ./internal/orbi -run TestLiveSOAP -
 - [x] `orbi_access_control` resource (router-wide on/off)
 - [x] `orbi_device_access` resource (allow/block a MAC, with `terraform import`)
 - [x] `orbi_dhcp_reservations` data source (web-admin flow, not SOAP — read path)
-- [ ] `orbi_dhcp_reservation` resource (add/edit/delete — web-admin flow, see below)
+- [x] `orbi_dhcp_reservation` resource (add/update/delete + `terraform import`, web-admin flow)
 - [ ] `orbi_wireless` *resource* (writes) — **drops Wi-Fi on apply**, documented loudly
 - [x] Generated docs (tfplugindocs) + release scaffolding (GoReleaser, workflow)
 - [ ] Registry publish (needs a GPG key + a `vX.Y.Z` tag — see [RELEASING.md](RELEASING.md))
@@ -163,14 +163,23 @@ live):
 rows in `<table id="address_reser_table">`, each cell a `<span class="ttext">`
 holding IP / device name / MAC, with a zero-based `ruleSelect` radio index.
 
-**Writing** (not yet built — the `orbi_dhcp_reservation` resource): the page's
-form (`name="frmLan"`) posts to `lan.cgi?id=<per-request-token>` — a CSRF id
-embedded in the page, distinct from the cookie. Three submit buttons (`Add`,
-`Edit`, `Delete`) set hidden `buttonHit` / `buttonValue` fields; `Delete` also
-sends the selected row's zero-based index in the `select` field (`Add`/`Edit`
-open a sub-form for IP/name/MAC). Because that form re-submits the **entire**
-LAN config, the resource will snapshot all existing reservations first and
-restore on failure.
+**Writing** (done — the `orbi_dhcp_reservation` resource):
+
+- **Add** opens the entry page `LAN_reserv_add.htm`, whose form posts to a
+  dedicated `reserv.cgi?id=<token>` endpoint (`rsv_mode=add`, `rsv_ip1..4` +
+  assembled `rsv_ip`, `rsv_mac` with separators stripped, `dv_name`,
+  `apply=Add`). This endpoint touches only the reservation list, **not** the
+  rest of the LAN config.
+- **Delete** uses the LAN page's `Delete` button on `frmLan` → `lan.cgi?id=<token>`
+  with `select=<zero-based index>` and `buttonValue=Delete`. The provider echoes
+  the entire current LAN form back unchanged, so the LAN IP and DHCP pool are
+  preserved (verified live: they stay untouched).
+- **Update** (changing `ip`/`name`) is delete-then-add; changing `mac` forces
+  replacement.
+
+Either write restarts the DHCP service for a few seconds, but **Wi-Fi is
+unaffected**. The add/delete round-trip is exercised live by
+`TestLiveReservationWrite`, which is snapshot-guarded against collateral change.
 
 ## Scope & limits
 
