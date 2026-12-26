@@ -108,10 +108,17 @@ func (c *Client) adminGet(ctx context.Context, path string) ([]byte, error) {
 	return c.adminGetWith(ctx, path, cookie)
 }
 
+// CSRF tokens the admin pages embed in their form actions. Hoisted to package
+// level (like the other regexes here) so they compile once, not per call.
+var (
+	lanTokenRE    = regexp.MustCompile(`lan\.cgi\?id=([0-9a-fA-F]+)`)
+	reservTokenRE = regexp.MustCompile(`reserv\.cgi\?id=([0-9a-fA-F]+)`)
+)
+
 // lanFormToken extracts the per-request CSRF id from the frmLan action
 // (action="lan.cgi?id=<token>").
 func lanFormToken(html string) (string, error) {
-	m := regexp.MustCompile(`lan\.cgi\?id=([0-9a-fA-F]+)`).FindStringSubmatch(html)
+	m := lanTokenRE.FindStringSubmatch(html)
 	if m == nil {
 		return "", fmt.Errorf("lan.cgi CSRF token not found in page")
 	}
@@ -230,7 +237,7 @@ func (c *Client) AddReservation(ctx context.Context, r Reservation) error {
 		return err
 	}
 	html := string(page)
-	m := regexp.MustCompile(`reserv\.cgi\?id=([0-9a-fA-F]+)`).FindStringSubmatch(html)
+	m := reservTokenRE.FindStringSubmatch(html)
 	if m == nil {
 		return fmt.Errorf("reserv.cgi CSRF token not found")
 	}

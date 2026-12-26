@@ -28,5 +28,10 @@ across Orbi firmware versions.
   pynetgear and had never talked to a router.)
 
 ### Notes
-- DHCP reservations are **not** in the Orbi SOAP API; a future
-  `orbi_dhcp_reservation` resource will drive the web admin UI instead.
+- DHCP reservations are **not** in the Orbi SOAP API, so `orbi_dhcp_reservation`
+  and its data source drive the authenticated web admin UI instead.
+- The SOAP API can write only a radio's **channel** — the main SSID, Wi-Fi
+  password/security, and radio on/off state are read-only over SOAP. An
+  `orbi_wireless_channel` resource is scaffolded but **not yet registered**,
+  pending live verification of the `SetChannel` action (a Wi-Fi-affecting write)
+  in a maintenance window.

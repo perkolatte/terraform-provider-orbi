@@ -102,6 +102,13 @@ func (r *wirelessChannelResource) Read(ctx context.Context, req resource.ReadReq
 	}
 	for _, radio := range radios {
 		if strings.EqualFold(radio.Band, state.Band.ValueString()) {
+			// VERIFY-BEFORE-REGISTER: GetWireless reports the *effective*
+			// channel (a concrete number). If the user configures channel =
+			// "Auto", the router reports e.g. "36" and this write-back makes
+			// every subsequent plan show perpetual drift. Before registering
+			// this resource, confirm what GetWireless returns for an
+			// auto-selected channel and, if needed, keep "Auto" in state when
+			// the configured value was "Auto" rather than overwriting it.
 			state.Channel = types.StringValue(radio.Channel)
 			resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 			return
