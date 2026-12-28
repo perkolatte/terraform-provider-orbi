@@ -52,6 +52,12 @@ signs:
       - "${artifact}"
 
 release:
+  # The Terraform Registry reads the protocol version from a manifest artifact
+  # uploaded alongside the archives; GoReleaser renames it to the expected
+  # {name}_{version}_manifest.json. Without this the registry publish fails.
+  extra_files:
+    - glob: "terraform-registry-manifest.json"
+      name_template: "{{ .ProjectName }}_{{ .Version }}_manifest.json"
   draft: false
 
 changelog:
