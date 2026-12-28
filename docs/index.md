@@ -3,12 +3,12 @@
 page_title: "orbi Provider"
 subcategory: ""
 description: |-
-  Interact with a NETGEAR Orbi (RBR/RBS) mesh via its undocumented SOAP endpoint. Data sources for satellites and devices, plus access-control resources; DHCP reservations planned.
+  Interact with a NETGEAR Orbi (RBR/RBS) mesh via its undocumented SOAP endpoint. Data sources for satellites, devices, and per-band wireless config; resources for access control, per-device allow/block, and DHCP reservations (the last via the web admin UI, which the SOAP API omits).
 ---
 
 # orbi Provider
 
-Interact with a NETGEAR Orbi (RBR/RBS) mesh via its undocumented SOAP endpoint. Data sources for satellites and devices, plus access-control resources; DHCP reservations planned.
+Interact with a NETGEAR Orbi (RBR/RBS) mesh via its undocumented SOAP endpoint. Data sources for satellites, devices, and per-band wireless config; resources for access control, per-device allow/block, and DHCP reservations (the last via the web admin UI, which the SOAP API omits).
 
 ## Example Usage
 

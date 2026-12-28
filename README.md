@@ -7,8 +7,8 @@ undocumented SOAP endpoint the Orbi mobile app uses. It started as a way to
 manage a home RBR850 mesh as code instead of clicking through the web admin and
 the phone app.
 
-> **Status: early.** Two data sources and two access-control resources work
-> today (verified against a live RBR850 mesh). DHCP reservations are next.
+> **Status: early.** Four data sources and three write resources — including
+> DHCP reservations — work today, verified against a live RBR850 mesh.
 > Expect breakage across Orbi firmware versions — this is reverse-engineered,
 > not a supported interface.
 
