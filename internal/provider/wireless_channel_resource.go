@@ -102,13 +102,15 @@ func (r *wirelessChannelResource) Read(ctx context.Context, req resource.ReadReq
 	}
 	for _, radio := range radios {
 		if strings.EqualFold(radio.Band, state.Band.ValueString()) {
-			// VERIFY-BEFORE-REGISTER: GetWireless reports the *effective*
-			// channel (a concrete number). If the user configures channel =
-			// "Auto", the router reports e.g. "36" and this write-back makes
-			// every subsequent plan show perpetual drift. Before registering
-			// this resource, confirm what GetWireless returns for an
-			// auto-selected channel and, if needed, keep "Auto" in state when
-			// the configured value was "Auto" rather than overwriting it.
+			// Verified read-only against RBR850 V7.2.8.8 (2026-12-30): a band on
+			// automatic selection reports <NewChannel>Auto</NewChannel>, i.e.
+			// GetWireless returns the literal "Auto" rather than resolving it to
+			// a number; a band on a fixed channel reports that number (e.g.
+			// "40"). So writing this value straight back is drift-safe for both
+			// channel = "Auto" and a fixed channel. The one thing still
+			// unverified before this resource is registered is whether the
+			// SetChannel *write* actually takes effect — that needs a
+			// maintenance window, since applying it bounces Wi-Fi on the band.
 			state.Channel = types.StringValue(radio.Channel)
 			resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 			return
